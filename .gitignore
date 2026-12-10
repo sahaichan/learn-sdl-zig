@@ -1,0 +1,21 @@
+# Zig build output and cache directories
+zig-out/
+zig-cache/
+.zig-cache/
+
+# Compiled binaries and object/archive artifacts (if placed outside zig-out)
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Editor / IDE temporary files
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

@@ -1,0 +1,34 @@
+const DrawData = @import("dear_imgui").DrawData;
+const TextureData = @import("dear_imgui").TextureData;
+const Viewport = @import("dear_imgui").Viewport;
+
+const nullptr = null;
+const SDLGPUTextureFormat = c_uint;
+const SDLGPUSampleCount = c_uint;
+const SDLGPUSwapchainComposition = c_uint;
+const SDLGPUPresentMode = c_uint;
+
+const Options = struct {
+    SDLGPUCommandBuffer: type,
+    SDLGPURenderPass: type,
+    SDLGPUGraphicsPipeline: type,
+    SDLGPUDevice: type,
+    SDLGPUSampler: type,
+    SDL_GPU_TEXTUREFORMAT_INVALID: c_int,
+    SDL_GPU_SAMPLECOUNT_1: c_int,
+    SDL_GPU_SWAPCHAINCOMPOSITION_SDR: c_int,
+    SDL_GPU_PRESENTMODE_VSYNC: c_int,
+};
+
+pub fn get(options: Options) type {
+    const SDLGPUCommandBuffer = options.SDLGPUCommandBuffer;
+    const SDLGPURenderPass = options.SDLGPURenderPass;
+    const SDLGPUGraphicsPipeline = options.SDLGPUGraphicsPipeline;
+    const SDLGPUDevice = options.SDLGPUDevice;
+    const SDLGPUSampler = options.SDLGPUSampler;
+    const SDL_GPU_TEXTUREFORMAT_INVALID = options.SDL_GPU_TEXTUREFORMAT_INVALID;
+    const SDL_GPU_SAMPLECOUNT_1 = options.SDL_GPU_SAMPLECOUNT_1;
+    const SDL_GPU_SWAPCHAINCOMPOSITION_SDR = options.SDL_GPU_SWAPCHAINCOMPOSITION_SDR;
+    const SDL_GPU_PRESENTMODE_VSYNC = options.SDL_GPU_PRESENTMODE_VSYNC;
+
+    return struct {
