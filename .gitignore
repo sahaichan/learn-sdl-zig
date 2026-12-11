@@ -3,6 +3,7 @@ zig-out/
 zig-cache/
 .zig-cache/
 zig-pkg
+.zed
 
 # Compiled binaries and object/archive artifacts (if placed outside zig-out)
 *.o
