@@ -1,117 +1,100 @@
 const std = @import("std");
 const sdl3 = @import("sdl3");
-const Square = @import("models/square.zig").Square;
+const Point = @import("models/point.zig").Point;
+const Vec3 = @import("models/vec3.zig").Vec3;
 
-const window_width = 1280;
-const window_height = 720;
-const padding = 32;
-
-const travel_distance = window_width - (padding * 2) - square_size;
-const seconds_to_cross = 4;
-const pixels_per_second = travel_distance / seconds_to_cross;
-
-const pixels_per_frame = 4;
-
-const square_size = 200;
+const window_width = 1280 / 2;
+const window_height = 720 / 2;
 
 pub fn main() !void {
-    const version = sdl3.Version.get();
-
-    std.debug.print("SDL3 version: {d}.{d}.{d}\n", .{
-        version.getMajor(),
-        version.getMinor(),
-        version.getMicro(),
-    });
-
-    try sdl3.init(.{ .video = true });
+    const init_flags = sdl3.InitFlags{ .video = true };
+    try sdl3.init(init_flags);
     defer sdl3.shutdown();
+    defer sdl3.quit(init_flags);
 
-    const window, const renderer = try sdl3.render.Renderer.initWithWindow(
-        "What's up? SDL3",
-        window_width,
-        window_height,
-        .{},
-    );
+    const window, const renderer = try sdl3.render.Renderer.initWithWindow("Point of view", window_width, window_height, .{});
     defer window.deinit();
     defer renderer.deinit();
 
-    var previous_frame_ns = sdl3.timer.getNanosecondsSinceInit();
+    try renderer.setVSync(.{ .on_each_num_refresh = 1 });
 
-    var square_a = Square{ .x = padding, .y = padding, .size = square_size };
-    var square_b = square_a;
-    square_b.y = window_height - square_b.size - padding;
-    var target_fps: u32 = 60;
+    var points = [_]Vec3{
+        .init(1, 1, -8),
+        .init(1, 1, -9),
+        .init(1, 1, -10),
+        .init(1, 1, -11),
+        .init(1, 1, -12),
+        .init(1, 1, -13),
+        .init(1, -1, -8),
+        .init(1, -1, -9),
+        .init(1, -1, -10),
+        .init(1, -1, -11),
+        .init(1, -1, -12),
+        .init(1, -1, -13),
+        .init(-1, 1, -8),
+        .init(-1, 1, -9),
+        .init(-1, 1, -10),
+        .init(-1, 1, -11),
+        .init(-1, 1, -12),
+        .init(-1, 1, -13),
+        .init(-1, -1, -8),
+        .init(-1, -1, -9),
+        .init(-1, -1, -10),
+        .init(-1, -1, -11),
+        .init(-1, -1, -12),
+        .init(-1, -1, -13),
+    };
+
+    var distance: f32 = 8;
+    const movement_speed: f32 = 4;
 
     var running = true;
+    var previous_frame_ns = sdl3.timer.getNanosecondsSinceInit();
+
     while (running) {
         const current_frame_ns = sdl3.timer.getNanosecondsSinceInit();
-        defer previous_frame_ns = current_frame_ns;
-
         const delta_ns = current_frame_ns - previous_frame_ns;
-        const delta_seconds = @as(f32, @floatFromInt(delta_ns)) / std.time.ns_per_s;
+        previous_frame_ns = current_frame_ns;
+        const delta_s = @as(f32, @floatFromInt(delta_ns)) / std.time.ns_per_s;
+
+        const keys = sdl3.keyboard.getState();
+        const previous_distance = distance;
+
+        if (keys[@backingInt(sdl3.Scancode.w)]) {
+            distance -= movement_speed * delta_s;
+        } else if (keys[@backingInt(sdl3.Scancode.s)]) {
+            distance += movement_speed * delta_s;
+        }
+
+        distance = @min(8, @max(1, distance));
+
+        const change = previous_distance - distance;
+
+        for (&points) |*point| {
+            point.z += change;
+        }
+
+        try renderer.setDrawColor(.{ .r = 227, .g = 115, .b = 94, .a = 255 });
+        try renderer.clear();
+
+        try renderer.setDrawColor(.{ .r = 0, .g = 0, .b = 0, .a = 255 });
+        for (&points) |position| {
+            const point = Point{ .position = position, .size = 20 };
+            try renderer.renderFillRect(point.toNDC().toScreenSpace(window_width, window_height).toRect());
+        }
+
+        try renderer.present();
 
         while (sdl3.events.poll()) |event| {
             switch (event) {
                 .quit => running = false,
-                .key_down => |keyboard| switch (keyboard.key orelse continue) {
-                    .escape => running = false,
-                    .r => square_a.x = padding,
-                    .one => target_fps = 15,
-                    .two => target_fps = 30,
-                    .three => target_fps = 60,
-                    .four => target_fps = 120,
-                    else => {},
+                .key_down => |keyboad| {
+                    if (keyboad.key == .escape) {
+                        running = false;
+                    }
                 },
                 else => {},
             }
         }
-
-        if (square_a.x > window_width - square_a.size - padding) {
-            square_a.direction_forward = false;
-        }
-        if (square_a.x < padding) {
-            square_a.direction_forward = true;
-        }
-
-        if (square_b.x > window_width - square_b.size - padding) {
-            square_b.direction_forward = false;
-        }
-        if (square_b.x < padding) {
-            square_b.direction_forward = true;
-        }
-
-        if (square_a.direction_forward) {
-            square_a.x += pixels_per_frame;
-        } else {
-            square_a.x -= pixels_per_frame;
-        }
-
-        if (square_b.direction_forward) {
-            square_b.x += delta_seconds * pixels_per_second;
-        } else {
-            square_b.x -= delta_seconds * pixels_per_second;
-        }
-
-        try renderer.setDrawColor(.{ .r = 227, .g = 115, .b = 94, .a = 255 });
-
-        try renderer.clear();
-
-        try renderer.setDrawColor(.{ .r = 0, .g = 0, .b = 0, .a = 255 });
-        try renderer.renderFillRect(square_a.toRect());
-        try renderer.renderFillRect(square_b.toRect());
-
-        try renderer.present();
-
-        capFrameRate(current_frame_ns, target_fps);
-    }
-}
-
-fn capFrameRate(frame_start_ns: u64, target_fps: u32) void {
-    const elapsed_ns = sdl3.timer.getNanosecondsSinceInit() - frame_start_ns;
-    const frame_budget_ns = std.time.ns_per_s / target_fps;
-
-    if (elapsed_ns < frame_budget_ns) {
-        const delay_ns = frame_budget_ns - elapsed_ns;
-        sdl3.timer.delayNanoseconds(delay_ns);
     }
 }
